@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* AutoNest design tokens. Use these names (bg-navy-900, text-accent-500, …)
+   instead of raw colour codes so the whole site stays consistent. */
+@theme {
+  --color-navy-950: #050d1c;
+  --color-navy-900: #08142a;
+  --color-navy-800: #0b1b33;
+  --color-navy-700: #132a4a;
+  --color-navy-600: #1e3a63;
+
+  --color-accent-300: #fcd36b;
+  --color-accent-400: #f8bd3c;
+  --color-accent-500: #f5a524;
+  --color-accent-600: #d98b0b;
+
+  --color-surface: #f5f7fa;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-500;
+  }
+}
