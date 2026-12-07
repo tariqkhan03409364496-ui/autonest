@@ -36,7 +36,7 @@ Not used: MySQL, PHP, Firebase.
  │   • Pages (server-rendered)                                     │
  │   • Server Actions  (post an ad, save a favourite, …)           │
  │   • Route Handlers  /api/payments/*  (gateway callbacks)        │
- │   • Middleware      (refreshes login, guards /dashboard, /admin)│
+ │   • Proxy           (refreshes login, guards /dashboard, /admin)│
  └───────┬──────────────────────────────┬──────────────────────────┘
          │ publishable key + user's     │ secret key (server only,
          │ login token → RLS applies    │ payment verification only)
@@ -67,7 +67,7 @@ Two keys, two rules:
 
 - The role is stored in `profiles.role` (`buyer`, `seller`, `admin`).
 - A user can switch from buyer to seller themselves. **Nobody can make themselves admin**: a database trigger blocks any change to `role = 'admin'` unless it comes from an existing admin or the SQL editor.
-- Admin access is checked three times: middleware (redirect), the admin layout on the server, and RLS in the database (`is_admin()` function). Hiding a button is never the only protection.
+- Admin access is checked three times: the proxy (redirect), the admin layout on the server, and RLS in the database (`is_admin()` function). Hiding a button is never the only protection.
 
 ---
 
@@ -97,12 +97,13 @@ autonest/
 │   │   ├── cars/               CarCard, CarGallery, FilterPanel, SpecTable, …
 │   │   └── dashboard/          StatCard, ListingTable, …
 │   ├── lib/
-│   │   ├── supabase/           client.ts (browser), server.ts (server), admin.ts (secret key, server-only)
+│   │   ├── supabase/           client.ts (browser), server.ts (server), public.ts (cached public data),
+│   │   │                       admin.ts (secret key, server-only), proxy.ts (session refresh)
 │   │   ├── payments/           jazzcash.ts, easypaisa.ts, card.ts, common verification
 │   │   ├── validation/         Zod schemas
 │   │   └── utils/              Price formatting (PKR, lakh/crore), dates, slugs
 │   ├── types/                  database.types.ts (generated from Supabase)
-│   └── middleware.ts
+│   └── proxy.ts                Next.js 16 name for middleware
 ├── .env.example                Names of every environment variable (no values)
 └── README.md
 ```
@@ -141,8 +142,8 @@ All tables live in the `public` schema with RLS **on**. Money is stored as whole
 | `saved_searches` | Buyer dashboard: saved filter sets |
 | `recently_viewed` | Buyer dashboard: last cars viewed |
 | `car_views` | Seller analytics: views per day per ad |
-| `package_balances` | How many unlocks a buyer has left and until when |
-| `seller_subscriptions` | Seller plans (e.g. more ads, featured slots) |
+| `buyer_packages` | Each package a buyer has paid for: unlocks used, messaging, expiry date |
+| `subscription_plans`, `seller_subscriptions` | Seller plans (more ads, featured slots) and who is on which plan |
 | `banners` | Admin-managed homepage banners |
 | `cities` | Pakistani cities for filters and forms |
 
@@ -155,6 +156,23 @@ draft ──► pending_review ──► approved (public) ──► sold / expi
 
 Only `approved` ads are visible to the public. Editing an approved ad's price is allowed; editing its photos or main details sends it back to `pending_review`.
 
+### Where it lives in the code
+
+- `supabase/migrations/20261207000001_initial_schema.sql`: every table, index, trigger, RLS policy, function and storage rule.
+- `supabase/seed.sql`: cities, categories, brands, models, packages and seller plans.
+
+Key database functions:
+
+| Function | Called by | What it does |
+|----------|-----------|--------------|
+| `record_car_view(car)` | Website | Counts a view, saves it to the buyer's recently viewed |
+| `get_seller_contact(car)` | Website | Returns the phone number only to the seller, an admin, or a buyer with valid access |
+| `unlock_seller_contact(car)` | Website | Uses one unlock from the buyer's package; raises `NO_ACTIVE_PACKAGE` if they have none |
+| `start_conversation(car)` | Website | Opens a chat if the buyer's package includes messaging |
+| `create_package_payment(...)` | Server only | Creates a pending payment; the amount always comes from the package table |
+| `complete_payment(...)` | Server only | Marks a VERIFIED payment as paid and activates the package; safe to repeat |
+| `fail_payment(...)` | Server only | Records a failed or cancelled payment |
+
 ### Indexes
 
 `cars(status, published_at desc)`, `cars(brand_id, model_id)`, `cars(city)`, `cars(price)`, `cars(year)`, `cars(is_featured, featured_until)`, `cars(seller_id)`, a full-text search index on title + description, plus indexes on every foreign key.
@@ -166,7 +184,7 @@ Only `approved` ads are visible to the public. Editing an approved ad's price is
 | `cars` | Everyone: approved ads. Owner and admin: all their ads | Seller: insert/update own (status forced to `pending_review`); admin: everything |
 | `car_images` | Same as the parent car | Owner of the parent car |
 | `seller_contacts` | Owner, admin. **Buyers never read it directly**: they call `get_seller_contact(car_id)`, a database function that returns the number only if a valid `contact_access` row exists | Owner |
-| `payments`, `contact_access`, `package_balances` | The buyer who owns them, admin | **Server only** (secret key, after gateway verification). No user can insert a "paid" row |
+| `payments`, `contact_access`, `buyer_packages` | The buyer who owns them, admin | **Server only** (secret key, after gateway verification). No user can insert a "paid" row |
 | `messages`, `conversations` | The two participants | Participants with active messaging access |
 | `favourites`, `saved_searches`, `recently_viewed`, `notifications` | Owner only | Owner only (notifications: server/trigger) |
 | `brands`, `models`, `categories`, `cities`, `communication_packages`, `banners` | Everyone | Admin only |
@@ -200,8 +218,8 @@ Flow:
 2. Buyer picks a package and a payment method. The **server** creates a `payments` row with `status = 'pending'` and a unique `order_ref`, then sends the buyer to the gateway's own payment page.
 3. The gateway calls back to `/api/payments/{provider}/callback`.
 4. The server **verifies**: (a) the secure hash/signature using our integrity key, (b) that amount and `order_ref` match our pending row, and (c) the final status by asking the gateway's status-inquiry API directly. The browser's word is never trusted.
-5. Only then, in one database transaction: payment → `paid`, receipt number generated, `package_balances` credited, notification created. Repeated callbacks for the same `order_ref` change nothing (idempotent).
-6. Buyer returns to the ad, clicks **Show phone number** again; one unlock is used and a `contact_access` row is written. It appears under **Contact access history** in their dashboard, with a printable receipt under **Payment history**.
+5. Only then, in one database transaction (`complete_payment()`): payment → `paid`, receipt number generated, a `buyer_packages` row created, notification created. Repeated callbacks for the same `order_ref` change nothing (idempotent).
+6. Buyer returns to the ad, clicks **Show phone number** again; `unlock_seller_contact()` uses one unlock and writes a `contact_access` row. It appears under **Contact access history** in their dashboard, with a printable receipt under **Payment history**.
 
 ---
 

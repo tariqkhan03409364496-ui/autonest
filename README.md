@@ -29,6 +29,22 @@ Open http://localhost:3000.
 | `npm run start` | Runs the production build locally |
 | `npm run lint` | Checks the code for common mistakes |
 
+## Database (Supabase)
+
+Run these once on a new Supabase project, in order, in **SQL Editor → New query → paste → Run**:
+
+1. `supabase/migrations/20261207000001_initial_schema.sql`: tables, security rules, functions, photo storage
+2. `supabase/seed.sql`: cities, brands, models, packages (safe to run again)
+
+Then open `/status` on the website. Every line should show a green tick.
+
+To make yourself an administrator, sign up on the website first, then run this in the SQL Editor with your email address:
+
+```sql
+update public.profiles set role = 'admin'
+where id = (select id from auth.users where email = 'you@example.com');
+```
+
 ## Environment variables
 
 All names are listed in [`.env.example`](.env.example). Real values go in `.env.local` on your computer and in Vercel under **Project → Settings → Environment Variables**. Never commit real secrets.
