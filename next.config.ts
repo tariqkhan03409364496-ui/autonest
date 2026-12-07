@@ -16,7 +16,14 @@ const securityHeaders = [
   },
 ];
 
+// Car photos are served from the project's public Supabase Storage buckets.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/**`)] : [],
+    formats: ["image/avif", "image/webp"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

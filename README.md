@@ -35,6 +35,7 @@ Run these once on a new Supabase project, in order, in **SQL Editor → New quer
 
 1. `supabase/migrations/20261207000001_initial_schema.sql`: tables, security rules, functions, photo storage
 2. `supabase/seed.sql`: cities, brands, models, packages (safe to run again)
+3. `supabase/migrations/20261208000001_support_messages.sql`: contact and fraud-report messages
 
 Then open `/status` on the website. Every line should show a green tick.
 
@@ -44,6 +45,10 @@ To make yourself an administrator, sign up on the website first, then run this i
 update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
+
+## Site settings
+
+Business name, menus, contact details and the homepage photo live in `src/config/site.ts`.
 
 ## Environment variables
 

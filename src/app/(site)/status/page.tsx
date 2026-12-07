@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -126,12 +125,9 @@ function CheckListSkeleton() {
 
 export default function StatusPage() {
   return (
-    <main className="flex-1 bg-navy-900 text-white">
+    <div className="bg-navy-900 text-white">
       <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
-        <Link href="/" className="font-display text-xl font-bold">
-          Auto<span className="text-accent-500">Nest</span>
-        </Link>
-        <h1 className="mt-8 text-3xl font-bold">System status</h1>
+        <h1 className="text-3xl font-bold">System status</h1>
         <p className="mt-2 text-slate-400">
           Checks that the website can reach the database and that private data is protected.
         </p>
@@ -139,6 +135,6 @@ export default function StatusPage() {
           <CheckList />
         </Suspense>
       </div>
-    </main>
+    </div>
   );
 }
