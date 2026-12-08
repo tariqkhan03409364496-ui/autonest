@@ -12,7 +12,10 @@ import type { FormState } from "@/lib/auth/schema";
 const initial: FormState = { status: "idle" };
 
 const notices: Record<string, { tone: "error" | "success" | "info"; text: string }> = {
-  link: { tone: "error", text: "That email link is invalid or has expired. Please log in, or request a new link." },
+  link: {
+    tone: "info",
+    text: "We couldn't finish logging you in from that link. If you just confirmed your email, please log in below. If the link was for a password reset, request a new one and open it in this browser.",
+  },
 };
 
 export function LoginForm() {

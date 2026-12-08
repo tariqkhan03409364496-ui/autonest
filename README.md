@@ -50,7 +50,8 @@ where id = (select id from auth.users where email = 'you@example.com');
 
 1. **Authentication → URL Configuration**: Site URL is the live address. Redirect URLs include
    `https://<live-site>/**`, `https://autonest-git-*-<team>.vercel.app/**` and `http://localhost:3000/**`.
-2. **Authentication → Emails → Templates**: change the link in two templates so it works in any browser:
+2. **Authentication → Emails → Templates** (editable only after custom SMTP is set up). Until then the
+   default emails work when the link is opened in the same browser. After SMTP, change two templates so links work in any browser:
    - *Confirm sign up*: `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Confirm your email</a>`
    - *Reset password*: `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a>`
 3. Supabase's built-in email service is only for testing (few emails per hour). Before launch, set up
