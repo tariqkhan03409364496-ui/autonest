@@ -58,3 +58,22 @@ export async function getCategories(): Promise<Category[]> {
   }
   return data;
 }
+
+export type Model = { id: number; brand_id: number; category_id: number | null; name: string; slug: string };
+
+export async function getModels(): Promise<Model[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("catalog");
+
+  const { data, error } = await createPublicClient()
+    .from("models")
+    .select("id, brand_id, category_id, name, slug")
+    .eq("is_active", true)
+    .order("name");
+  if (error) {
+    // Throw instead of returning [] so an outage is never cached.
+    throw new Error(`getModels failed: ${error.message}`);
+  }
+  return data;
+}

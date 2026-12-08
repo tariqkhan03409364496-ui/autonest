@@ -99,6 +99,11 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
                 <ShieldCheckIcon width={18} height={18} /> Admin panel
               </ButtonLink>
             )}
+            {user.role !== "buyer" && (
+              <ButtonLink href="/dashboard/listings" variant="outline">
+                <TagIcon width={18} height={18} /> My ads
+              </ButtonLink>
+            )}
             {user.role === "buyer" && (
               <form action={becomeSeller}>
                 <Button type="submit" variant="outline" className="w-full">

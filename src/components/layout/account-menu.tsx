@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon, GridIcon, LogoutIcon, ShieldCheckIcon, UserIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, GridIcon, LogoutIcon, ShieldCheckIcon, TagIcon, UserIcon } from "@/components/ui/icons";
 import { logout } from "@/lib/auth/actions";
 
 export type NavAccount =
@@ -60,6 +60,9 @@ export function AccountMenu({ account }: { account: Extract<NavAccount, { state:
           <Link href="/dashboard" className={itemClasses}>
             <GridIcon width={18} height={18} className="text-muted" /> My dashboard
           </Link>
+          <Link href="/dashboard/listings" className={itemClasses}>
+            <TagIcon width={18} height={18} className="text-muted" /> My ads
+          </Link>
           {account.isAdmin && (
             <Link href="/admin" className={itemClasses}>
               <ShieldCheckIcon width={18} height={18} className="text-muted" /> Admin panel
@@ -87,6 +90,9 @@ export function MobileAccountLinks({ account }: { account: Extract<NavAccount, {
       </p>
       <Link href="/dashboard" className={row}>
         <GridIcon width={20} height={20} /> My dashboard
+      </Link>
+      <Link href="/dashboard/listings" className={row}>
+        <TagIcon width={20} height={20} /> My ads
       </Link>
       {account.isAdmin && (
         <Link href="/admin" className={row}>

@@ -222,10 +222,11 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
 
 /* ------------------------------------------------------ Become a seller */
 
-export async function becomeSeller() {
+export async function becomeSeller(formData: FormData) {
+  const back = formData.get("next") === "/sell" ? "/sell" : "/dashboard";
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect("/login?next=/dashboard");
+  if (!claims?.claims?.sub) redirect(`/login?next=${back}`);
 
   // The database only allows buyer <-> seller here; it never allows "admin".
   const { error } = await supabase
@@ -236,5 +237,6 @@ export async function becomeSeller() {
   if (error) console.error("become seller failed:", error.message);
 
   revalidatePath("/", "layout");
+  if (back === "/sell" && !error) redirect("/sell");
   redirect(error ? "/dashboard?seller=failed" : "/dashboard?seller=1");
 }
