@@ -110,7 +110,7 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
                   <div className="flex flex-wrap items-center gap-2">
                     <AdStatusBadge status={ad.status} />
                     <span className="text-xs text-muted">
-                      Posted {new Date(ad.created_at).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                      Posted {new Date(ad.created_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" })}
                     </span>
                   </div>
                   <h2 className="mt-2 truncate font-semibold text-ink">

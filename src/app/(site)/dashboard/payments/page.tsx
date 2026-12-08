@@ -72,7 +72,7 @@ async function Payments() {
                   {p.unlocksLeft === null ? "Unlimited numbers" : `${p.unlocksLeft} ${p.unlocksLeft === 1 ? "number" : "numbers"} left`}
                   {p.messaging ? " · Chat included" : ""}
                 </p>
-                <p className="text-sm text-muted">Valid until {new Date(p.expiresAt).toLocaleDateString("en-PK", { dateStyle: "medium" })}</p>
+                <p className="text-sm text-muted">Valid until {new Date(p.expiresAt).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium" })}</p>
               </li>
             ))}
           </ul>
@@ -103,7 +103,7 @@ async function Payments() {
                   </p>
                 </div>
                 <p className="shrink-0 text-sm text-muted">
-                  {new Date(r.paid_at ?? r.created_at).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })}
+                  {new Date(r.paid_at ?? r.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}
                 </p>
               </li>
             ))}
@@ -119,7 +119,7 @@ export default function PaymentsPage() {
     <>
       <PageHeader title="My payments" breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Payments" }]} />
       <div className="bg-surface">
-        <Container className="max-w-4xl py-10 sm:py-12">
+        <Container size="4xl" className="py-10 sm:py-12">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <Payments />
           </Suspense>

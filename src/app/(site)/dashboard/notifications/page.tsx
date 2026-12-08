@@ -26,7 +26,7 @@ function ago(iso: string) {
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours} h ago`;
-  return new Date(iso).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" });
 }
 
 async function List() {
@@ -102,7 +102,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader title="Notifications" breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Notifications" }]} />
       <div className="bg-surface">
-        <Container className="max-w-3xl py-10 sm:py-12">
+        <Container size="3xl" className="py-10 sm:py-12">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <List />
           </Suspense>

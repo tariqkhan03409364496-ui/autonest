@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 
 // Lookup data that rarely changes. Cached for hours and shared by all visitors.
-// Admin changes refresh it through revalidateTag("catalog") (Stage 10).
+// Admin changes (Admin -> Brands and models) refresh it with updateTag("catalog").
 
 export type Brand = { id: number; name: string; slug: string; is_popular: boolean };
 export type City = { id: number; name: string; province: string; is_major: boolean };
@@ -17,6 +17,7 @@ export async function getBrands(): Promise<Brand[]> {
   const { data, error } = await createPublicClient()
     .from("brands")
     .select("id, name, slug, is_popular")
+    .eq("is_active", true)
     .order("sort_order")
     .order("name");
   if (error) {

@@ -24,6 +24,7 @@ const errors: Record<string, string> = {
   failed: "We could not start your payment. Please try again in a few minutes.",
   unavailable: "Online payment is not available right now. Please try again later.",
   account: "This account cannot buy packages. Please contact support.",
+  busy: "Too many payment attempts. Please wait 10 minutes and try again.",
 };
 
 function perks(p: ContactPackage) {
@@ -125,7 +126,7 @@ async function PackagesContent({ searchParams }: { searchParams: PageProps<"/pac
                 <p className="mt-1 text-slate-300">
                   {p.unlocksLeft === null ? "Unlimited numbers" : `${p.unlocksLeft} ${p.unlocksLeft === 1 ? "number" : "numbers"} left`}
                   {p.messaging ? " · Chat included" : ""} · Until{" "}
-                  {new Date(p.expiresAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                  {new Date(p.expiresAt).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" })}
                 </p>
               </li>
             ))}

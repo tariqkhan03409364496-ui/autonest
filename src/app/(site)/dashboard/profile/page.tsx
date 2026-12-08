@@ -44,7 +44,7 @@ export default function ProfilePage() {
     <>
       <PageHeader title="My profile" breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Profile" }]} />
       <div className="bg-surface">
-        <Container className="max-w-3xl py-10 sm:py-12">
+        <Container size="3xl" className="py-10 sm:py-12">
           <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <Profile />
           </Suspense>

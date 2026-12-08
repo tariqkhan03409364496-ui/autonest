@@ -75,6 +75,9 @@ export async function sendMessage(_prev: SendState, formData: FormData): Promise
     .from("messages")
     .insert({ conversation_id: parsed.data.conversationId, sender_id: userId, body: parsed.data.body });
   if (error) {
+    if (error.code === "P0429") {
+      return { status: "error", message: "You are sending messages too quickly. Please wait a minute." };
+    }
     if (error.code === "42501") {
       return { status: "error", message: "Your package has run out. Get a package with messaging to keep chatting." };
     }

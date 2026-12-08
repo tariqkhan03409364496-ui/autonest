@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+import { allow } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { adSchema, isOwnPhotoPath, type AdField, type AdFormState } from "./schema";
 
@@ -55,6 +56,10 @@ export async function createAd(_prev: AdFormState, formData: FormData): Promise<
   if (!user) return { status: "error", message: "Your session has ended. Please log in again." };
   if (user.isBanned) return { status: "error", message: "This account is suspended and cannot post ads." };
   if (user.role === "buyer") return { status: "error", message: "Please switch to a seller account first." };
+  // 10 new ads per seller per day stops spam posting.
+  if (!(await allow("create-ad", 10, 86400, { id: user.id }))) {
+    return { status: "error", message: "You have posted many ads today. Please try again tomorrow or contact support." };
+  }
 
   const parsed = parseAd(formData);
   if (!parsed.ok) return parsed.state;
