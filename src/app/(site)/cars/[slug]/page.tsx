@@ -62,7 +62,7 @@ function Specs({ car }: { car: CarDetails }) {
     ["Colour", car.color ?? "—"],
     ["Registered in", car.registeredCity ?? "—"],
     ["Located in", car.city?.name ?? "—"],
-    ["Ad posted", car.publishedAt ? new Date(car.publishedAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" }) : "—"],
+    ["Ad posted", car.publishedAt ? new Date(car.publishedAt).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" }) : "—"],
   ];
   return (
     <dl className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0">
@@ -229,7 +229,7 @@ async function CarContent({
                 )}
               </p>
               <p className="mt-1 text-sm text-muted">
-                Member since {new Date(car.seller.memberSince).toLocaleDateString("en-PK", { month: "long", year: "numeric" })}
+                Member since {new Date(car.seller.memberSince).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", month: "long", year: "numeric" })}
               </p>
             </div>
           )}

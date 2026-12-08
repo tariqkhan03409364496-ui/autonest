@@ -120,7 +120,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/ads">["
                     <p className="mt-1 text-xl font-extrabold text-accent-600">{formatPriceExact(ad.price)}</p>
                   </div>
                   <p className="text-xs text-muted">
-                    Submitted {new Date(ad.created_at).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })}
+                    Submitted {new Date(ad.created_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}
                   </p>
                 </div>
 
@@ -162,7 +162,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/ads">["
                   <p className="mt-1 text-muted">
                     Phone: {contact ? formatPkMobile(contact.phone) : "—"}
                     {contact?.whatsapp && ` · WhatsApp: ${formatPkMobile(contact.whatsapp)}`}
-                    {ad.seller && ` · Member since ${new Date(ad.seller.created_at).toLocaleDateString("en-PK", { month: "short", year: "numeric" })}`}
+                    {ad.seller && ` · Member since ${new Date(ad.seller.created_at).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", month: "short", year: "numeric" })}`}
                   </p>
                 </div>
 

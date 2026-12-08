@@ -31,7 +31,7 @@ async function Thread({ params }: { params: PageProps<"/dashboard/messages/[id]"
     disabledReason = "This ad has been removed, so the chat is closed.";
   }
 
-  const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-PK", { weekday: "short", day: "numeric", month: "short" });
+  const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", weekday: "short", day: "numeric", month: "short" });
   const items = messages.map((m, i) => ({ ...m, day: dayOf(m.createdAt), showDay: i === 0 || dayOf(messages[i - 1].createdAt) !== dayOf(m.createdAt) }));
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
@@ -71,7 +71,7 @@ async function Thread({ params }: { params: PageProps<"/dashboard/messages/[id]"
                 >
                   <p className="whitespace-pre-line break-words">{m.body}</p>
                   <p className={`mt-1 text-right text-[11px] ${m.mine ? "text-slate-400" : "text-muted"}`}>
-                    {new Date(m.createdAt).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" })}
+                    {new Date(m.createdAt).toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit" })}
                     {m.mine && (m.readAt ? " · Seen" : "")}
                   </p>
                 </div>
@@ -92,7 +92,7 @@ async function Thread({ params }: { params: PageProps<"/dashboard/messages/[id]"
 export default function ChatPage({ params }: PageProps<"/dashboard/messages/[id]">) {
   return (
     <div className="bg-surface">
-      <Container className="max-w-3xl py-6 sm:py-10">
+      <Container size="3xl" className="py-6 sm:py-10">
         <Suspense fallback={<div className="h-[32rem] animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
           <Thread params={params} />
         </Suspense>

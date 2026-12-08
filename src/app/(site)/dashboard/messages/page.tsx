@@ -16,8 +16,8 @@ function when(iso: string) {
   const d = new Date(iso);
   const sameDay = d.toDateString() === new Date().toDateString();
   return sameDay
-    ? d.toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" })
-    : d.toLocaleDateString("en-PK", { day: "numeric", month: "short" });
+    ? d.toLocaleTimeString("en-PK", { timeZone: "Asia/Karachi", hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short" });
 }
 
 async function Inbox() {
@@ -75,7 +75,7 @@ export default function MessagesPage() {
     <>
       <PageHeader title="Messages" breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Messages" }]} />
       <div className="bg-surface">
-        <Container className="max-w-3xl py-10 sm:py-12">
+        <Container size="3xl" className="py-10 sm:py-12">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <Inbox />
           </Suspense>

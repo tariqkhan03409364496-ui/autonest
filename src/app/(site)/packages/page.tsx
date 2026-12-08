@@ -125,7 +125,7 @@ async function PackagesContent({ searchParams }: { searchParams: PageProps<"/pac
                 <p className="mt-1 text-slate-300">
                   {p.unlocksLeft === null ? "Unlimited numbers" : `${p.unlocksLeft} ${p.unlocksLeft === 1 ? "number" : "numbers"} left`}
                   {p.messaging ? " · Chat included" : ""} · Until{" "}
-                  {new Date(p.expiresAt).toLocaleDateString("en-PK", { day: "numeric", month: "short", year: "numeric" })}
+                  {new Date(p.expiresAt).toLocaleDateString("en-PK", { timeZone: "Asia/Karachi", day: "numeric", month: "short", year: "numeric" })}
                 </p>
               </li>
             ))}

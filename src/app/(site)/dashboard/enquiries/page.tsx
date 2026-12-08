@@ -52,7 +52,7 @@ async function Enquiries() {
             </p>
           </div>
           <p className="shrink-0 text-sm text-muted">
-            {new Date(r.granted_at).toLocaleString("en-PK", { dateStyle: "medium", timeStyle: "short" })}
+            {new Date(r.granted_at).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" })}
           </p>
         </li>
       ))}
@@ -69,7 +69,7 @@ export default function EnquiriesPage() {
         breadcrumb={[{ label: "Dashboard", href: "/dashboard" }, { label: "Enquiries" }]}
       />
       <div className="bg-surface">
-        <Container className="max-w-3xl py-10 sm:py-12">
+        <Container size="3xl" className="py-10 sm:py-12">
           <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <Enquiries />
           </Suspense>
