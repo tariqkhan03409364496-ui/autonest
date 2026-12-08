@@ -113,11 +113,9 @@ export function ContactForm() {
       </Field>
 
       {/* Spam trap: hidden from people, filled in by bots. */}
+      {/* Spam trap: invisible to people. A name browsers never autofill. */}
       <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
-        <label>
-          Website
-          <input name="website" tabIndex={-1} autoComplete="off" />
-        </label>
+        <input name="hp_extra_7" tabIndex={-1} autoComplete="new-password" defaultValue="" />
       </div>
 
       <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">

@@ -31,10 +31,10 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!parsed.success) {
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error), values };
   }
-  // 10 tries per account and 30 per network every 15 minutes (password guessing).
+  // 10 tries per account and 100 per network every 15 minutes (password guessing).
   const wait = Math.max(
     await waitSeconds("login", 10, 900, { ip: true, id: parsed.data.email }),
-    await waitSeconds("login-ip", 30, 900),
+    await waitSeconds("login-ip", 100, 900),
   );
   if (wait > 0) {
     return {
@@ -110,7 +110,7 @@ export async function resendConfirmation(_prev: FormState, formData: FormData): 
 /* --------------------------------------------------------------- Sign up */
 
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
-  if (formData.get("website")) return { status: "success" }; // spam bot
+  if (formData.get("hp_extra_7")) return { status: "success" }; // spam bot
   const values = {
     accountType: text(formData, "accountType"),
     fullName: text(formData, "fullName"),
@@ -128,8 +128,9 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   if (!parsed.success) {
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error), values };
   }
-  // 5 new accounts per network per hour.
-  const wait = await waitSeconds("register", 5, 3600);
+  // 20 new accounts per network per hour. Many Pakistani mobile users share one
+  // IP address, so network-wide limits must stay generous.
+  const wait = await waitSeconds("register", 20, 3600);
   if (wait > 0) {
     return { status: "error", message: `Too many sign-ups from this connection. Please wait ${waitText(wait)}.`, values };
   }
