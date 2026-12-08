@@ -11,12 +11,7 @@ const generic = "Sorry, your ad could not be saved. Please try again in a few mi
 
 /* ------------------------------------------------------------ Post an ad */
 
-export async function createAd(_prev: AdFormState, formData: FormData): Promise<AdFormState> {
-  const user = await getCurrentUser();
-  if (!user) return { status: "error", message: "Your session has ended. Please log in again." };
-  if (user.isBanned) return { status: "error", message: "This account is suspended and cannot post ads." };
-  if (user.role === "buyer") return { status: "error", message: "Please switch to a seller account first." };
-
+function parseAd(formData: FormData) {
   const parsed = adSchema.safeParse({
     carId: formData.get("carId"),
     brandId: formData.get("brandId"),
@@ -47,9 +42,22 @@ export async function createAd(_prev: AdFormState, formData: FormData): Promise<
       const key = issue.path[0] as AdField;
       fieldErrors[key] ??= issue.message;
     }
-    return { status: "error", message: "Please check the highlighted fields.", fieldErrors };
+    return { ok: false as const, state: { status: "error" as const, message: "Please check the highlighted fields.", fieldErrors } };
   }
+  return { ok: true as const, data: parsed.data };
+}
 
+
+
+
+export async function createAd(_prev: AdFormState, formData: FormData): Promise<AdFormState> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "error", message: "Your session has ended. Please log in again." };
+  if (user.isBanned) return { status: "error", message: "This account is suspended and cannot post ads." };
+  if (user.role === "buyer") return { status: "error", message: "Please switch to a seller account first." };
+
+  const parsed = parseAd(formData);
+  if (!parsed.ok) return parsed.state;
   const v = parsed.data;
   if (!v.photos.every((p) => isOwnPhotoPath(p, user.id, v.carId))) {
     return { status: "error", message: "Some photos could not be checked. Please remove them and upload again." };
@@ -155,4 +163,101 @@ export async function deleteAd(formData: FormData) {
 
   updateTag("cars");
   redirect("/dashboard/listings?deleted=1");
+}
+
+/* ------------------------------------------------------------ Edit an ad */
+
+export async function updateAd(_prev: AdFormState, formData: FormData): Promise<AdFormState> {
+  const user = await getCurrentUser();
+  if (!user) return { status: "error", message: "Your session has ended. Please log in again." };
+  if (user.isBanned) return { status: "error", message: "This account is suspended and cannot edit ads." };
+
+  const parsed = parseAd(formData);
+  if (!parsed.ok) return parsed.state;
+  const v = parsed.data;
+  if (!v.photos.every((p) => isOwnPhotoPath(p, user.id, v.carId))) {
+    return { status: "error", message: "Some photos could not be checked. Please remove them and upload again." };
+  }
+
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("cars")
+    .select("id, status, seller_id, images:car_images(id, storage_path)")
+    .eq("id", v.carId)
+    .eq("seller_id", user.id)
+    .maybeSingle<{ id: string; status: string; seller_id: string; images: { id: string; storage_path: string }[] }>();
+  if (!existing) return { status: "error", message: "This ad was not found." };
+  if (existing.status === "sold") return { status: "error", message: "Sold ads cannot be edited." };
+
+  const { error: contactError } = await supabase
+    .from("seller_contacts")
+    .upsert({ seller_id: user.id, phone: v.phone, whatsapp: v.whatsapp });
+  if (contactError) {
+    console.error("seller contact save failed:", contactError.message);
+    return { status: "error", message: generic };
+  }
+
+  // The database sends the ad back for review if anything other than the price changed.
+  const { error: carError } = await supabase
+    .from("cars")
+    .update({
+      brand_id: v.brandId,
+      model_id: v.modelId,
+      category_id: v.categoryId,
+      city_id: v.cityId,
+      title: v.title,
+      condition: v.condition,
+      year: v.year,
+      price: v.price,
+      mileage_km: v.condition === "new" ? 0 : v.mileageKm,
+      fuel_type: v.fuelType,
+      transmission: v.transmission,
+      engine_cc: v.engineCc,
+      color: v.color,
+      assembly: v.assembly,
+      registered_city: v.registeredCity,
+      description: v.description,
+      features: [...new Set(v.features)],
+      // A rejected or expired ad goes back into the review queue after editing.
+      ...(existing.status === "rejected" || existing.status === "expired" || existing.status === "draft"
+        ? { status: "pending_review" }
+        : {}),
+    })
+    .eq("id", v.carId);
+  if (carError) {
+    if (carError.code === "23503") {
+      return { status: "error", message: "Please check the brand, model and city.", fieldErrors: { modelId: "Please choose the model again." } };
+    }
+    console.error("car update failed:", carError.code, carError.message);
+    return { status: "error", message: generic };
+  }
+
+  // Photos: remove the ones taken out, add new ones, then save the order.
+  const keep = new Set(v.photos);
+  const removed = existing.images.filter((i) => !keep.has(i.storage_path));
+  const known = new Set(existing.images.map((i) => i.storage_path));
+  const added = v.photos.filter((p) => !known.has(p));
+
+  if (removed.length) {
+    const { error } = await supabase.from("car_images").delete().in("id", removed.map((r) => r.id));
+    if (error) console.error("photo delete failed:", error.message);
+    else await supabase.storage.from("car-images").remove(removed.map((r) => r.storage_path));
+  }
+  if (added.length) {
+    const { error } = await supabase
+      .from("car_images")
+      .insert(added.map((storage_path) => ({ car_id: v.carId, storage_path, position: v.photos.indexOf(storage_path) })));
+    if (error) {
+      console.error("photo insert failed:", error.message);
+      return { status: "error", message: "Your changes were saved, but some new photos could not be added. Please try again." };
+    }
+  }
+  await Promise.all(
+    v.photos
+      .filter((p) => known.has(p))
+      .map((p) => supabase.from("car_images").update({ position: v.photos.indexOf(p) }).eq("car_id", v.carId).eq("storage_path", p)),
+  );
+
+  updateTag("cars");
+  redirect("/dashboard/listings?updated=1");
 }

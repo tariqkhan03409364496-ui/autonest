@@ -4,9 +4,9 @@
  */
 const MAX_SIDE = 1600;
 
-export async function compressImage(file: File): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
+export async function compressImage(file: File, maxSide = MAX_SIDE): Promise<{ blob: Blob; ext: "webp" | "jpg" }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);
   const height = Math.round(bitmap.height * scale);
 

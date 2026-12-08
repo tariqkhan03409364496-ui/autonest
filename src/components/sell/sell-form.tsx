@@ -12,7 +12,7 @@ import {
   transmissionOptions,
   yearOptions,
 } from "@/config/car-options";
-import { createAd } from "@/lib/ads/actions";
+import { createAd, updateAd } from "@/lib/ads/actions";
 import type { AdFormState } from "@/lib/ads/schema";
 import type { Brand, Category, City, Model } from "@/lib/data/catalog";
 import { formatPrice } from "@/lib/format";
@@ -71,6 +71,27 @@ function RadioPills({
   );
 }
 
+export type AdInitial = {
+  brandId: string;
+  modelId: string;
+  categoryId: string;
+  year: string;
+  condition: string;
+  fuelType: string;
+  transmission: string;
+  assembly: string;
+  mileageKm: string;
+  engineCc: string;
+  color: string;
+  registeredCity: string;
+  price: string;
+  cityId: string;
+  title: string;
+  description: string;
+  features: string[];
+  photos: string[];
+};
+
 export function SellForm({
   userId,
   carId,
@@ -80,6 +101,7 @@ export function SellForm({
   categories,
   phone,
   whatsapp,
+  initial: ad,
 }: {
   userId: string;
   carId: string;
@@ -89,23 +111,26 @@ export function SellForm({
   categories: Category[];
   phone: string;
   whatsapp: string;
+  /** Existing ad details when editing. */
+  initial?: AdInitial;
 }) {
-  const [state, formAction, pending] = useActionState(createAd, initial);
+  const editing = !!ad;
+  const [state, formAction, pending] = useActionState(editing ? updateAd : createAd, initial);
   const errors = state.fieldErrors ?? {};
   const alertRef = useRef<HTMLDivElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const [brandId, setBrandId] = useState("");
-  const [modelId, setModelId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [year, setYear] = useState("");
-  const [condition, setCondition] = useState("used");
-  const [fuel, setFuel] = useState("petrol");
-  const [transmission, setTransmission] = useState("manual");
-  const [assembly, setAssembly] = useState("local");
-  const [price, setPrice] = useState("");
-  const [title, setTitle] = useState("");
-  const [titleEdited, setTitleEdited] = useState(false);
+  const [brandId, setBrandId] = useState(ad?.brandId ?? "");
+  const [modelId, setModelId] = useState(ad?.modelId ?? "");
+  const [categoryId, setCategoryId] = useState(ad?.categoryId ?? "");
+  const [year, setYear] = useState(ad?.year ?? "");
+  const [condition, setCondition] = useState(ad?.condition ?? "used");
+  const [fuel, setFuel] = useState(ad?.fuelType ?? "petrol");
+  const [transmission, setTransmission] = useState(ad?.transmission ?? "manual");
+  const [assembly, setAssembly] = useState(ad?.assembly ?? "local");
+  const [price, setPrice] = useState(ad?.price ?? "");
+  const [title, setTitle] = useState(ad?.title ?? "");
+  const [titleEdited, setTitleEdited] = useState(editing);
 
   const brandModels = useMemo(() => models.filter((m) => String(m.brand_id) === brandId), [models, brandId]);
   const brand = brands.find((b) => String(b.id) === brandId);
@@ -213,19 +238,19 @@ export function SellForm({
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           {condition === "used" ? (
             <Field label="Mileage (km)" name="mileageKm" error={errors.mileageKm}>
-              <input id="mileageKm" name="mileageKm" inputMode="numeric" placeholder="e.g. 45000" className={inputClasses} {...invalidProps("mileageKm", errors.mileageKm)} />
+              <input id="mileageKm" name="mileageKm" inputMode="numeric" defaultValue={ad?.mileageKm} placeholder="e.g. 45000" className={inputClasses} {...invalidProps("mileageKm", errors.mileageKm)} />
             </Field>
           ) : (
             <input type="hidden" name="mileageKm" value="0" />
           )}
           <Field label="Engine capacity (cc)" name="engineCc" error={errors.engineCc} hint="Optional">
-            <input id="engineCc" name="engineCc" inputMode="numeric" placeholder="e.g. 1300" className={inputClasses} {...invalidProps("engineCc", errors.engineCc, true)} />
+            <input id="engineCc" name="engineCc" inputMode="numeric" defaultValue={ad?.engineCc} placeholder="e.g. 1300" className={inputClasses} {...invalidProps("engineCc", errors.engineCc, true)} />
           </Field>
           <Field label="Colour" name="color" error={errors.color} hint="Optional">
-            <input id="color" name="color" maxLength={40} placeholder="e.g. White" className={inputClasses} {...invalidProps("color", errors.color, true)} />
+            <input id="color" name="color" maxLength={40} defaultValue={ad?.color} placeholder="e.g. White" className={inputClasses} {...invalidProps("color", errors.color, true)} />
           </Field>
           <Field label="Registered in" name="registeredCity" error={errors.registeredCity} hint="Optional. Write Un-registered if it is not registered yet.">
-            <input id="registeredCity" name="registeredCity" maxLength={60} placeholder="e.g. Lahore" className={inputClasses} {...invalidProps("registeredCity", errors.registeredCity, true)} />
+            <input id="registeredCity" name="registeredCity" maxLength={60} defaultValue={ad?.registeredCity} placeholder="e.g. Lahore" className={inputClasses} {...invalidProps("registeredCity", errors.registeredCity, true)} />
           </Field>
         </div>
       </Section>
@@ -250,7 +275,7 @@ export function SellForm({
             />
           </Field>
           <Field label="City where the car is" name="cityId" error={errors.cityId}>
-            <Select id="cityId" name="cityId" defaultValue="" {...invalidProps("cityId", errors.cityId)}>
+            <Select id="cityId" name="cityId" defaultValue={ad?.cityId ?? ""} {...invalidProps("cityId", errors.cityId)}>
               <option value="">Select city</option>
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -263,7 +288,7 @@ export function SellForm({
       </Section>
 
       <Section title="3. Photos" description="Ads with good photos sell much faster. The first photo is shown in search results.">
-        <PhotoUploader userId={userId} carId={carId} error={errors.photos} />
+        <PhotoUploader userId={userId} carId={carId} error={errors.photos} initialPaths={ad?.photos} />
       </Section>
 
       <Section title="4. Title and description">
@@ -289,6 +314,7 @@ export function SellForm({
               name="description"
               rows={6}
               maxLength={5000}
+              defaultValue={ad?.description}
               className={`${inputClasses} h-auto py-3`}
               {...invalidProps("description", errors.description, true)}
             />
@@ -298,7 +324,7 @@ export function SellForm({
             <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
               {featureOptions.map((f) => (
                 <label key={f} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-slate-50">
-                  <input type="checkbox" name="features" value={f} className="size-4 shrink-0 accent-accent-500" />
+                  <input type="checkbox" name="features" value={f} defaultChecked={ad?.features.includes(f)} className="size-4 shrink-0 accent-accent-500" />
                   {f}
                 </label>
               ))}
@@ -323,10 +349,12 @@ export function SellForm({
 
       <div className="flex flex-col gap-4 rounded-2xl bg-navy-900 p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <p className="text-sm leading-relaxed text-slate-300">
-          Our team checks every ad before it goes live, usually within a few hours. By posting you confirm the details are true and the car is yours to sell.
+          {editing
+            ? "Changing the price only updates your ad straight away. Other changes (details, photos, description) are checked by our team again before they go live."
+            : "Our team checks every ad before it goes live, usually within a few hours. By posting you confirm the details are true and the car is yours to sell."}
         </p>
         <Button type="submit" size="lg" disabled={pending} className="shrink-0">
-          {pending ? "Submitting…" : "Submit for review"}
+          {pending ? "Saving…" : editing ? "Save changes" : "Submit for review"}
         </Button>
       </div>
     </form>

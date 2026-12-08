@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { mainNav } from "@/config/site";
 import { AccountMenu, MobileAccountLinks, type NavAccount } from "./account-menu";
+import { NotificationBell } from "./notification-bell";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -49,7 +50,10 @@ export function SiteNav({ account }: { account: NavAccount }) {
 
       <div className="hidden items-center gap-2 lg:flex">
         {account.state === "user" ? (
-          <AccountMenu account={account} />
+          <>
+            <NotificationBell unread={account.unread} />
+            <AccountMenu account={account} />
+          </>
         ) : account.state === "guest" ? (
           <Link
             href="/login"
@@ -65,6 +69,11 @@ export function SiteNav({ account }: { account: NavAccount }) {
         </Link>
       </div>
 
+      {account.state === "user" && (
+        <div className="ml-auto lg:hidden">
+          <NotificationBell unread={account.unread} />
+        </div>
+      )}
       <button
         type="button"
         className="-mr-2 flex size-11 items-center justify-center rounded-lg text-white hover:bg-white/10 lg:hidden"

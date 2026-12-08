@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { CameraIcon, CloseIcon, UploadIcon } from "@/components/ui/icons";
 import { MAX_PHOTOS } from "@/config/car-options";
+import { storageUrl } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "./compress";
 
@@ -12,6 +13,8 @@ type Photo = {
   status: "uploading" | "done" | "error";
   path?: string;
   error?: string;
+  /** Already saved with the ad: the file is only deleted after the changes are saved. */
+  saved?: boolean;
 };
 
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
@@ -20,8 +23,21 @@ const MAX_INPUT_BYTES = 25 * 1024 * 1024;
  * Uploads photos straight to Supabase Storage into  <user id>/<ad id>/ .
  * The storage rules only allow sellers to write inside their own folder.
  */
-export function PhotoUploader({ userId, carId, error }: { userId: string; carId: string; error?: string }) {
-  const [photos, setPhotos] = useState<Photo[]>([]);
+export function PhotoUploader({
+  userId,
+  carId,
+  error,
+  initialPaths = [],
+}: {
+  userId: string;
+  carId: string;
+  error?: string;
+  /** Photos already saved with the ad (when editing). */
+  initialPaths?: string[];
+}) {
+  const [photos, setPhotos] = useState<Photo[]>(() =>
+    initialPaths.map((path) => ({ key: path, preview: storageUrl("car-images", path), status: "done" as const, path, saved: true })),
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const supabase = useRef(createClient()).current;
 
@@ -71,6 +87,7 @@ export function PhotoUploader({ userId, carId, error }: { userId: string; carId:
 
   function remove(photo: Photo) {
     setPhotos((list) => list.filter((p) => p.key !== photo.key));
+    if (photo.saved) return;
     URL.revokeObjectURL(photo.preview);
     if (photo.path) void supabase.storage.from("car-images").remove([photo.path]);
   }

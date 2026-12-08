@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CarIcon } from "@/components/ui/icons";
+import { CarIcon, EditIcon } from "@/components/ui/icons";
 import { deleteAd, markAdSold } from "@/lib/ads/actions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { carHref, formatPrice, storageUrl } from "@/lib/format";
@@ -34,6 +34,7 @@ const notices: [string, string, "success" | "error"][] = [
   ["posted", "Your ad has been submitted. We will review it soon and let you know when it is live.", "success"],
   ["sold", "Your ad is marked as sold and no longer shown to buyers.", "success"],
   ["deleted", "Your ad has been deleted.", "success"],
+  ["updated", "Your changes have been saved. If you changed more than the price, our team will check the ad again.", "success"],
 ];
 
 async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/listings">["searchParams"] }) {
@@ -48,6 +49,21 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
     .eq("seller_id", user.id)
     .order("created_at", { ascending: false })
     .returns<MyAd[]>();
+
+  const ids = (data ?? []).map((a) => a.id);
+  const [unlocks, chats] = ids.length
+    ? await Promise.all([
+        supabase.from("contact_access").select("car_id").in("car_id", ids),
+        supabase.from("conversations").select("car_id").in("car_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const countBy = (rows: { car_id: string | null }[] | null) => {
+    const m = new Map<string, number>();
+    for (const r of rows ?? []) if (r.car_id) m.set(r.car_id, (m.get(r.car_id) ?? 0) + 1);
+    return m;
+  };
+  const unlockCount = countBy(unlocks.data);
+  const chatCount = countBy(chats.data);
 
   const notice = notices.find(([key]) => sp[key]);
   const errorText = sp.error ? "That did not work. Please try again." : null;
@@ -108,8 +124,20 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
                   </h2>
                   <p className="mt-1 text-sm text-muted">
                     <span className="font-semibold text-ink">{formatPrice(ad.price)}</span>
-                    {ad.city && ` · ${ad.city.name}`} · {ad.images.length} photos · {ad.views_count} views
+                    {ad.city && ` · ${ad.city.name}`} · {ad.images.length} photos
                   </p>
+                  <dl className="mt-3 grid max-w-sm grid-cols-3 gap-2 text-center">
+                    {[
+                      ["Views", ad.views_count],
+                      ["Number unlocks", unlockCount.get(ad.id) ?? 0],
+                      ["Chats", chatCount.get(ad.id) ?? 0],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-lg bg-surface px-2 py-2">
+                        <dd className="text-lg font-bold text-ink">{value}</dd>
+                        <dt className="text-[11px] leading-tight text-muted">{label}</dt>
+                      </div>
+                    ))}
+                  </dl>
                   {ad.status === "rejected" && ad.rejection_reason && (
                     <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
                       <span className="font-semibold">Reason: </span>
@@ -128,6 +156,11 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
                         </ConfirmButton>
                       </form>
                     )}
+                    {ad.status !== "sold" && (
+                      <ButtonLink href={`/dashboard/listings/${ad.id}/edit`} size="sm" variant="outline">
+                        <EditIcon width={16} height={16} /> Edit
+                      </ButtonLink>
+                    )}
                     <form action={deleteAd}>
                       <input type="hidden" name="carId" value={ad.id} />
                       <ConfirmButton size="sm" variant="outline" message="Delete this ad and its photos? This cannot be undone.">
@@ -141,7 +174,6 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
           })}
         </ul>
       )}
-      <p className="text-center text-xs text-muted">Editing ads is coming in the next update. For now, delete and post again to make changes.</p>
     </div>
   );
 }

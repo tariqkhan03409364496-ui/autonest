@@ -7,9 +7,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { BadgeCheckIcon, CarIcon, ChatIcon, SearchIcon, ShieldCheckIcon, StarIcon, TagIcon } from "@/components/ui/icons";
+import { BadgeCheckIcon, BellIcon, CarIcon, UserIcon, ChatIcon, SearchIcon, ShieldCheckIcon, StarIcon, TagIcon } from "@/components/ui/icons";
 import { becomeSeller } from "@/lib/auth/actions";
 import { firstName, getCurrentUser, type CurrentUser } from "@/lib/auth/session";
+import { getActivePackages } from "@/lib/contact/state";
+import { getUnreadCount } from "@/lib/data/notifications";
+import { getConversations } from "@/lib/data/messages";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My dashboard", robots: { index: false } };
 
@@ -50,6 +54,54 @@ function NextSteps({ user }: { user: CurrentUser }) {
             {cta} →
           </Link>
         </div>
+      ))}
+    </div>
+  );
+}
+
+type Stat = { label: string; value: string | number; href: string };
+
+async function Stats({ user }: { user: CurrentUser }) {
+  const canSell = user.role === "seller" || user.role === "admin";
+  const supabase = await createClient();
+  const [chats, unreadNotes, packages, saved, ads] = await Promise.all([
+    getConversations(user.id),
+    getUnreadCount(user.id),
+    getActivePackages(),
+    supabase.from("favourites").select("car_id", { count: "exact", head: true }).eq("user_id", user.id),
+    canSell
+      ? supabase.from("cars").select("id, status, views_count").eq("seller_id", user.id)
+      : Promise.resolve({ data: [] as { id: string; status: string; views_count: number }[] }),
+  ]);
+  const unreadMessages = chats.reduce((n, c) => n + c.unread, 0);
+  const myAds = ads.data ?? [];
+  const stats: Stat[] = canSell
+    ? [
+        { label: "Live ads", value: myAds.filter((a) => a.status === "approved").length, href: "/dashboard/listings" },
+        { label: "Waiting for review", value: myAds.filter((a) => a.status === "pending_review").length, href: "/dashboard/listings" },
+        { label: "Total ad views", value: myAds.reduce((n, a) => n + (a.views_count ?? 0), 0), href: "/dashboard/listings" },
+        { label: "Buyer chats", value: chats.filter((c) => c.role === "seller").length, href: "/dashboard/enquiries" },
+        { label: "Unread messages", value: unreadMessages, href: "/dashboard/messages" },
+        { label: "New notifications", value: unreadNotes, href: "/dashboard/notifications" },
+      ]
+    : [
+        { label: "Saved cars", value: saved.count ?? 0, href: "/dashboard/saved" },
+        { label: "Active packages", value: packages.length, href: "/dashboard/payments" },
+        { label: "Chats", value: chats.length, href: "/dashboard/messages" },
+        { label: "Unread messages", value: unreadMessages, href: "/dashboard/messages" },
+        { label: "New notifications", value: unreadNotes, href: "/dashboard/notifications" },
+      ];
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {stats.map((s) => (
+        <Link
+          key={s.label}
+          href={s.href}
+          className="rounded-2xl bg-white p-4 ring-1 ring-slate-200 transition hover:ring-accent-500"
+        >
+          <span className="block text-2xl font-bold text-ink">{s.value}</span>
+          <span className="mt-1 block text-xs leading-tight text-muted">{s.label}</span>
+        </Link>
       ))}
     </div>
   );
@@ -120,6 +172,15 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
         </div>
       </section>
 
+      <section aria-labelledby="stats-title">
+        <h2 id="stats-title" className="mb-4 text-lg font-bold text-ink">
+          At a glance
+        </h2>
+        <Suspense fallback={<div className="h-24 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
+          <Stats user={user} />
+        </Suspense>
+      </section>
+
       <section aria-labelledby="next-title">
         <h2 id="next-title" className="mb-4 text-lg font-bold text-ink">
           What would you like to do?
@@ -127,9 +188,14 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
         <NextSteps user={user} />
       </section>
 
-      <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-muted">
-        More dashboard tools (notifications, profile and seller statistics) are coming soon.
-      </p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <ButtonLink href="/dashboard/profile" variant="outline">
+          <UserIcon width={18} height={18} /> Edit my profile
+        </ButtonLink>
+        <ButtonLink href="/dashboard/notifications" variant="outline">
+          <BellIcon width={18} height={18} /> Notifications
+        </ButtonLink>
+      </div>
     </div>
   );
 }
