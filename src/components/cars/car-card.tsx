@@ -12,10 +12,21 @@ import {
   MapPinIcon,
 } from "@/components/ui/icons";
 import type { CarSummary } from "@/lib/data/cars";
+import { CompareButton } from "./compare-button";
+import { FavouriteButton } from "./favourite-button";
 import { carHref, formatMileage, formatPrice, fuelLabels, transmissionLabels } from "@/lib/format";
 
 /** Advertisement card. Every card has the same photo shape and text layout. */
-export function CarCard({ car, priority = false }: { car: CarSummary; priority?: boolean }) {
+export function CarCard({
+  car,
+  priority = false,
+  actions,
+}: {
+  car: CarSummary;
+  priority?: boolean;
+  /** Show Save and Compare buttons. `saved` is whether the visitor has saved this car. */
+  actions?: { saved: boolean };
+}) {
   const specs = [
     { icon: CalendarIcon, label: "Year", value: String(car.year) },
     { icon: GaugeIcon, label: "Mileage", value: formatMileage(car.mileageKm) },
@@ -44,6 +55,11 @@ export function CarCard({ car, priority = false }: { car: CarSummary; priority?:
           {car.isFeatured && <Badge tone="accent">Featured</Badge>}
           {car.condition === "new" && <Badge tone="navy">New</Badge>}
         </div>
+        {actions && (
+          <div className="absolute right-3 top-3">
+            <FavouriteButton carId={car.id} saved={actions.saved} />
+          </div>
+        )}
         {car.photoCount > 0 && (
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-md bg-navy-950/70 px-2 py-1 text-xs font-medium text-white">
             <CameraIcon width={14} height={14} />
@@ -60,7 +76,7 @@ export function CarCard({ car, priority = false }: { car: CarSummary; priority?:
         </h3>
         <p className="mt-1 text-lg font-bold text-accent-600">{formatPrice(car.price)}</p>
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm text-muted">
+        <dl className="mb-3 mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm text-muted">
           {specs.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex min-w-0 items-center gap-1.5">
               <dt className="sr-only">{label}</dt>
@@ -82,17 +98,31 @@ export function CarCard({ car, priority = false }: { car: CarSummary; priority?:
             </span>
           )}
         </div>
+        {actions && (
+          <div className="mt-3 flex border-t border-slate-100 pt-3">
+            <CompareButton carId={car.id} />
+          </div>
+        )}
       </div>
     </article>
   );
 }
 
-export function CarGrid({ cars }: { cars: CarSummary[] }) {
+export function CarGrid({
+  cars,
+  savedIds,
+  narrow = false,
+}: {
+  cars: CarSummary[];
+  savedIds?: Set<string>;
+  /** Use at most 3 columns (when a side panel takes some of the width). */
+  narrow?: boolean;
+}) {
   return (
-    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className={`grid gap-5 sm:grid-cols-2 ${narrow ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4"}`}>
       {cars.map((car, i) => (
         <li key={car.id}>
-          <CarCard car={car} priority={i < 2} />
+          <CarCard car={car} priority={i < 2} actions={savedIds ? { saved: savedIds.has(car.id) } : undefined} />
         </li>
       ))}
     </ul>

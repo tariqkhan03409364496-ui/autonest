@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AdStatusBadge } from "@/components/ads/status-badge";
@@ -12,7 +13,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CarIcon } from "@/components/ui/icons";
 import { deleteAd, markAdSold } from "@/lib/ads/actions";
 import { getCurrentUser } from "@/lib/auth/session";
-import { formatPrice, storageUrl } from "@/lib/format";
+import { carHref, formatPrice, storageUrl } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "My ads", robots: { index: false } };
@@ -97,7 +98,13 @@ async function Listings({ searchParams }: { searchParams: PageProps<"/dashboard/
                     </span>
                   </div>
                   <h2 className="mt-2 truncate font-semibold text-ink">
-                    {ad.title}
+                    {ad.status === "approved" ? (
+                      <Link href={carHref(ad)} className="hover:underline">
+                        {ad.title}
+                      </Link>
+                    ) : (
+                      ad.title
+                    )}
                   </h2>
                   <p className="mt-1 text-sm text-muted">
                     <span className="font-semibold text-ink">{formatPrice(ad.price)}</span>

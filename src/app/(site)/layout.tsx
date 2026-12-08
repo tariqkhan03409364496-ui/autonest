@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { CompareBar } from "@/components/cars/compare-bar";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -9,6 +11,9 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <SiteFooter />
+      <Suspense fallback={null}>
+        <CompareBar />
+      </Suspense>
     </>
   );
 }

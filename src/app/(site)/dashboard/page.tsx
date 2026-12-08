@@ -37,7 +37,7 @@ function NextSteps({ user }: { user: CurrentUser }) {
     { icon: ChatIcon, title: "Contact sellers", text: "Buy a package to see seller numbers and send messages.", href: "/packages", cta: "See packages" },
     canSell
       ? { icon: TagIcon, title: "Post an ad", text: "Add photos and details. Our team reviews every ad.", href: "/sell", cta: "Post an ad" }
-      : { icon: StarIcon, title: "Saved cars", text: "Tap the heart on any ad to save it here.", href: "/cars", cta: "Find cars" },
+      : { icon: StarIcon, title: "Saved cars", text: "Tap the heart on any ad to save it here.", href: "/dashboard/saved", cta: "My saved cars" },
   ];
   return (
     <div className="grid gap-4 sm:grid-cols-3">

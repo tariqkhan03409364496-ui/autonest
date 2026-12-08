@@ -87,3 +87,24 @@ export const LogoutIcon = (p: SVGProps<SVGSVGElement>) => (
 export const GridIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></Icon>
 );
+export const HeartIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M12 20s-7-4.4-9.2-8.6C1.3 8.4 3.2 5 6.5 5c2 0 3.4 1.1 4.2 2.4h2.6C14.1 6.1 15.5 5 17.5 5c3.3 0 5.2 3.4 3.7 6.4C19 15.6 12 20 12 20Z" /></Icon>
+);
+export const CompareIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M8 4v16M16 4v16M4 8h4M16 16h4M4 16h4M16 8h4" /></Icon>
+);
+export const FilterIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M4 6h16M7 12h10M10 18h4" /></Icon>
+);
+export const PhoneIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></Icon>
+);
+export const FlagIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></Icon>
+);
+export const ChevronLeftIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="m15 6-6 6 6 6" /></Icon>
+);
+export const ChevronRightIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="m9 6 6 6-6 6" /></Icon>
+);

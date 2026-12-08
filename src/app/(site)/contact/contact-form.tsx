@@ -44,6 +44,7 @@ const initialState: ContactFormState = { status: "idle" };
 export function ContactForm() {
   const searchParams = useSearchParams();
   const topicParam = searchParams.get("topic");
+  const carParam = searchParams.get("ad") ?? "";
   const defaultTopic = topics.some((t) => t.value === topicParam) ? topicParam! : "general";
 
   const [state, formAction, pending] = useActionState(sendSupportMessage, initialState);
@@ -104,7 +105,7 @@ export function ContactForm() {
         error={errors.carRef}
         hint="If you are reporting an advertisement, paste its link here."
       >
-        <input id="carRef" name="carRef" maxLength={300} className={`${input} h-12`} {...invalid("carRef")} />
+        <input id="carRef" name="carRef" maxLength={300} defaultValue={carParam.slice(0, 300)} className={`${input} h-12`} {...invalid("carRef")} />
       </Field>
 
       <Field label="Message" name="message" error={errors.message}>

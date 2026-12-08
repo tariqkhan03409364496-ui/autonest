@@ -24,7 +24,7 @@ export type CarSummary = {
   sellerVerified: boolean;
 };
 
-const SUMMARY_COLUMNS = `
+export const SUMMARY_COLUMNS = `
   id, title, year, price, mileage_km, fuel_type, transmission, condition,
   is_featured, featured_until, published_at,
   brand:brands(name), model:models(name), city:cities(name),
@@ -32,7 +32,7 @@ const SUMMARY_COLUMNS = `
   seller:public_profiles!cars_seller_id_fkey(is_verified_seller)
 `;
 
-type Row = {
+export type Row = {
   id: string;
   title: string;
   year: number;
@@ -51,7 +51,7 @@ type Row = {
   seller: { is_verified_seller: boolean } | null;
 };
 
-function toSummary(row: Row): CarSummary {
+export function toSummary(row: Row): CarSummary {
   const cover = [...row.images].sort((a, b) => a.position - b.position)[0];
   return {
     id: row.id,
