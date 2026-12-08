@@ -33,6 +33,11 @@ export function RegisterForm() {
           We have sent a confirmation link to your inbox. Open it to activate your account, then you can
           log in. If you can&rsquo;t see it, check your spam folder.
         </p>
+        <p className="mt-3 text-sm leading-relaxed text-emerald-800">
+          Already have an account with this email? Just{" "}
+          <Link href="/login" className="font-semibold underline">log in</Link>, or use{" "}
+          <Link href="/forgot-password" className="font-semibold underline">Forgot password</Link>.
+        </p>
         <Link href="/login" className="mt-6 inline-block text-sm font-semibold text-emerald-900 underline">
           Go to log in
         </Link>
