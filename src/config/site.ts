@@ -17,8 +17,8 @@ export const siteConfig = {
   /** Business contact details. Leave empty until they are real. */
   contact: {
     email: "",
-    phone: "",
-    whatsapp: "",
+    phone: "+92 336 3217758",
+    whatsapp: "+92 336 3217758",
     address: "",
     hours: "",
   },
