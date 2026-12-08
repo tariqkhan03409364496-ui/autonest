@@ -46,6 +46,19 @@ update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'you@example.com');
 ```
 
+## Login and accounts (Supabase Auth)
+
+1. **Authentication → URL Configuration**: Site URL is the live address. Redirect URLs include
+   `https://<live-site>/**`, `https://autonest-git-*-<team>.vercel.app/**` and `http://localhost:3000/**`.
+2. **Authentication → Emails → Templates**: change the link in two templates so it works in any browser:
+   - *Confirm sign up*: `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Confirm your email</a>`
+   - *Reset password*: `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery">Choose a new password</a>`
+3. Supabase's built-in email service is only for testing (few emails per hour). Before launch, set up
+   custom SMTP (for example Resend or Brevo) under **Authentication → Emails → SMTP Settings**.
+
+Pages: `/register`, `/login`, `/forgot-password`, `/reset-password`, `/dashboard` (logged in), `/admin` (admins only).
+Email links land on `/auth/confirm`. The proxy (`src/proxy.ts`) blocks protected pages; each page checks again on the server.
+
 ## Site settings
 
 Business name, menus, contact details and the homepage photo live in `src/config/site.ts`.

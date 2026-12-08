@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Container } from "@/components/ui/container";
+import { HeaderNav } from "./header-nav";
 import { Logo } from "./logo";
 import { SiteNav } from "./site-nav";
 
@@ -13,7 +15,9 @@ export function SiteHeader() {
       </a>
       <Container className="relative flex h-16 items-center justify-between gap-6">
         <Logo />
-        <SiteNav />
+        <Suspense fallback={<SiteNav account={{ state: "loading" }} />}>
+          <HeaderNav />
+        </Suspense>
       </Container>
     </header>
   );

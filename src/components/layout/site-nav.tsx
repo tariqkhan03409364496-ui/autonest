@@ -6,13 +6,14 @@ import { useEffect, useState } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import { mainNav } from "@/config/site";
+import { AccountMenu, MobileAccountLinks, type NavAccount } from "./account-menu";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /** Desktop links, account buttons, and the mobile menu. */
-export function SiteNav() {
+export function SiteNav({ account }: { account: NavAccount }) {
   const pathname = usePathname();
   // The menu remembers the page it was opened on, so it closes by itself
   // after navigating to another page.
@@ -47,12 +48,18 @@ export function SiteNav() {
       </nav>
 
       <div className="hidden items-center gap-2 lg:flex">
-        <Link
-          href="/login"
-          className="rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-white"
-        >
-          Log in
-        </Link>
+        {account.state === "user" ? (
+          <AccountMenu account={account} />
+        ) : account.state === "guest" ? (
+          <Link
+            href="/login"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-white"
+          >
+            Log in
+          </Link>
+        ) : (
+          <span aria-hidden className="h-9 w-20 animate-pulse rounded-lg bg-white/10" />
+        )}
         <Link href="/sell" className={buttonClasses({ size: "sm" })}>
           Post an Ad
         </Link>
@@ -88,14 +95,23 @@ export function SiteNav() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
-              <Link href="/login" className={buttonClasses({ variant: "outline-light" })}>
-                Log in
-              </Link>
-              <Link href="/sell" className={buttonClasses()}>
-                Post an Ad
-              </Link>
-            </div>
+            {account.state === "user" ? (
+              <>
+                <MobileAccountLinks account={account} />
+                <Link href="/sell" className={buttonClasses({ className: "mt-3 w-full" })}>
+                  Post an Ad
+                </Link>
+              </>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+                <Link href="/login" className={buttonClasses({ variant: "outline-light" })}>
+                  Log in
+                </Link>
+                <Link href="/sell" className={buttonClasses()}>
+                  Post an Ad
+                </Link>
+              </div>
+            )}
           </nav>
         </div>
       )}
