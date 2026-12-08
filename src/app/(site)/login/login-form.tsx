@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Field, FormAlert, inputClasses, invalidProps } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,24 @@ const notices: Record<string, { tone: "error" | "success" | "info"; text: string
   },
 };
 
+/** Seconds left until `retryAt`, ticking every second. */
+function useCountdown(retryAt?: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!retryAt) return;
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [retryAt]);
+  return retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
+}
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 export function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next") ?? "";
@@ -26,6 +44,8 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, initial);
   const [resend, resendAction, resending] = useActionState(resendConfirmation, initial);
   const errors = state.fieldErrors ?? {};
+  const secondsLeft = useCountdown(state.retryAt);
+  const locked = secondsLeft > 0;
 
   return (
     <div className="space-y-5">
@@ -33,7 +53,25 @@ export function LoginForm() {
       {next && state.status === "idle" && !notice && (
         <FormAlert tone="info">Please log in to continue.</FormAlert>
       )}
-      {state.status === "error" && state.message && <FormAlert>{state.message}</FormAlert>}
+      {locked ? (
+        <FormAlert>
+          Too many login attempts. For your safety, logging in is paused.{" "}
+          <span className="font-semibold tabular-nums" aria-live="polite">
+            Try again in {mmss(secondsLeft)}
+          </span>
+          . Forgot your password?{" "}
+          <Link href="/forgot-password" className="font-semibold underline">
+            Reset it
+          </Link>
+        </FormAlert>
+      ) : (
+        state.status === "error" &&
+        state.message &&
+        !state.retryAt && <FormAlert>{state.message}</FormAlert>
+      )}
+      {state.retryAt && !locked && (
+        <FormAlert tone="info">You can try logging in again now.</FormAlert>
+      )}
 
       {state.unconfirmedEmail && (
         <form action={resendAction} className="rounded-xl border border-slate-200 p-4 text-sm">
@@ -80,11 +118,13 @@ export function LoginForm() {
             name="password"
             autoComplete="current-password"
             required
+            disabled={locked}
+            placeholder={locked ? `Locked for ${mmss(secondsLeft)}` : undefined}
             {...invalidProps("password", errors.password)}
           />
         </Field>
-        <Button type="submit" size="lg" disabled={pending} className="w-full">
-          {pending ? "Logging in…" : "Log in"}
+        <Button type="submit" size="lg" disabled={pending || locked} className="w-full">
+          {locked ? `Try again in ${mmss(secondsLeft)}` : pending ? "Logging in…" : "Log in"}
         </Button>
       </form>
     </div>

@@ -36,6 +36,8 @@ export type FormState<F extends string = string> = {
   values?: Record<string, string>;
   /** Email to offer "resend confirmation" for. */
   unconfirmedEmail?: string;
+  /** Too many attempts: the time (ms since 1970) when the form may be used again. */
+  retryAt?: number;
 };
 
 export function fieldErrorsOf<F extends string>(error: z.ZodError): Partial<Record<F, string>> {

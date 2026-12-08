@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { allow } from "@/lib/security/rate-limit";
+import { waitSeconds, waitText } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteOrigin } from "./origin";
 import { safeNext } from "./redirect";
@@ -31,14 +31,18 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   if (!parsed.success) {
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error), values };
   }
-  // 5 new accounts per network per hour.
-  if (!(await allow("register", 5, 3600))) return { status: "error", message: tooMany, values };
   // 10 tries per account and 30 per network every 15 minutes (password guessing).
-  if (
-    !(await allow("login", 10, 900, { ip: true, id: parsed.data.email })) ||
-    !(await allow("login-ip", 30, 900))
-  ) {
-    return { status: "error", message: tooMany, values };
+  const wait = Math.max(
+    await waitSeconds("login", 10, 900, { ip: true, id: parsed.data.email }),
+    await waitSeconds("login-ip", 30, 900),
+  );
+  if (wait > 0) {
+    return {
+      status: "error",
+      message: `Too many login attempts. For your safety, please wait ${waitText(wait)} before trying again.`,
+      values,
+      retryAt: Date.now() + wait * 1000,
+    };
   }
 
   const supabase = await createClient();
@@ -85,7 +89,8 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 export async function resendConfirmation(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = forgotSchema.safeParse({ email: formData.get("email") ?? "" });
   if (!parsed.success) return { status: "error", message: "Please enter a valid email address." };
-  if (!(await allow("resend", 5, 3600))) return { status: "error", message: tooMany };
+  const resendWait = await waitSeconds("resend", 5, 3600);
+  if (resendWait > 0) return { status: "error", message: `Too many emails requested. Please wait ${waitText(resendWait)}.` };
 
   const supabase = await createClient();
   const origin = await getSiteOrigin();
@@ -122,6 +127,11 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
   });
   if (!parsed.success) {
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error), values };
+  }
+  // 5 new accounts per network per hour.
+  const wait = await waitSeconds("register", 5, 3600);
+  if (wait > 0) {
+    return { status: "error", message: `Too many sign-ups from this connection. Please wait ${waitText(wait)}.`, values };
   }
 
   const v = parsed.data;
@@ -182,7 +192,8 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsOf(parsed.error), values: { email: text(formData, "email") } };
   }
-  if (!(await allow("reset", 5, 3600))) return { status: "error", message: tooMany };
+  const resetWait = await waitSeconds("reset", 5, 3600);
+  if (resetWait > 0) return { status: "error", message: `Too many reset emails requested. Please wait ${waitText(resetWait)}.` };
 
   const supabase = await createClient();
   const origin = await getSiteOrigin();
