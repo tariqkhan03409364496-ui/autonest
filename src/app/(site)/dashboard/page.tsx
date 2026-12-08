@@ -34,7 +34,7 @@ function NextSteps({ user }: { user: CurrentUser }) {
   const canSell = user.role === "seller" || user.role === "admin";
   const steps = [
     { icon: SearchIcon, title: "Browse cars", text: "Search approved ads by brand, city and budget.", href: "/cars", cta: "Buy cars" },
-    { icon: ChatIcon, title: "Contact sellers", text: "Buy a package to see seller numbers and send messages.", href: "/packages", cta: "See packages" },
+    { icon: ChatIcon, title: "Messages", text: "Chat with buyers and sellers. Buy a package to contact sellers.", href: "/dashboard/messages", cta: "Open messages" },
     canSell
       ? { icon: TagIcon, title: "Post an ad", text: "Add photos and details. Our team reviews every ad.", href: "/sell", cta: "Post an ad" }
       : { icon: StarIcon, title: "Saved cars", text: "Tap the heart on any ad to save it here.", href: "/dashboard/saved", cta: "My saved cars" },
@@ -104,6 +104,11 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
                 <TagIcon width={18} height={18} /> My ads
               </ButtonLink>
             )}
+            {user.role !== "buyer" && (
+              <ButtonLink href="/dashboard/enquiries" variant="outline">
+                <ChatIcon width={18} height={18} /> Enquiries
+              </ButtonLink>
+            )}
             {user.role === "buyer" && (
               <form action={becomeSeller}>
                 <Button type="submit" variant="outline" className="w-full">
@@ -123,7 +128,7 @@ async function DashboardContent({ searchParams }: { searchParams: PageProps<"/da
       </section>
 
       <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-muted">
-        Your ads, saved cars, messages and payments will appear here soon.
+        More dashboard tools (notifications, profile and seller statistics) are coming soon.
       </p>
     </div>
   );

@@ -3,24 +3,21 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { CarGrid } from "@/components/cars/car-card";
+import { ContactBox, ContactBoxSkeleton } from "@/components/cars/contact-box";
 import { CompareButton } from "@/components/cars/compare-button";
 import { FavouriteButton } from "@/components/cars/favourite-button";
 import { Gallery } from "@/components/cars/gallery";
 import { ViewTracker } from "@/components/cars/view-tracker";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import {
   BadgeCheckIcon,
   CalendarIcon,
-  ChatIcon,
   FlagIcon,
   FuelIcon,
   GaugeIcon,
   GearIcon,
-  LockIcon,
   MapPinIcon,
-  PhoneIcon,
   ShieldCheckIcon,
 } from "@/components/ui/icons";
 import { getSavedIds } from "@/lib/data/favourites";
@@ -97,8 +94,15 @@ async function Similar({ car }: { car: CarDetails }) {
   );
 }
 
-async function CarContent({ params }: { params: PageProps<"/cars/[slug]">["params"] }) {
+async function CarContent({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/cars/[slug]">["params"];
+  searchParams: PageProps<"/cars/[slug]">["searchParams"];
+}) {
   const { slug } = await params;
+  const contactNotice = (await searchParams).contact === "error" ? "error" : undefined;
   const id = idFromSlug(slug);
   if (!id) notFound();
   const car = await getCarDetails(id);
@@ -115,7 +119,6 @@ async function CarContent({ params }: { params: PageProps<"/cars/[slug]">["param
     { icon: FuelIcon, label: "Fuel", value: fuelLabels[car.fuelType] ?? car.fuelType },
     { icon: GearIcon, label: "Transmission", value: transmissionLabels[car.transmission] ?? car.transmission },
   ];
-  const contactHref = `/packages?car=${car.id}`;
 
   return (
     <>
@@ -203,27 +206,15 @@ async function CarContent({ params }: { params: PageProps<"/cars/[slug]">["param
             <TitleBlock car={car} />
           </div>
 
-          <div className="rounded-2xl bg-navy-900 p-6 text-white">
-            <p className="flex items-center gap-2 font-semibold">
-              <LockIcon width={20} height={20} className="text-accent-400" /> Contact the seller
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              To stop spam and fake buyers, the seller&rsquo;s number is shown after you get a contact package.
-            </p>
-            <div className="mt-5 grid gap-3">
-              <ButtonLink href={contactHref} className="w-full">
-                <PhoneIcon width={18} height={18} /> Show phone number
-              </ButtonLink>
-              <ButtonLink href={contactHref} variant="outline-light" className="w-full">
-                <ChatIcon width={18} height={18} /> Send a message
-              </ButtonLink>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 [&_button]:w-full">
-              <Suspense fallback={<span className="h-11 animate-pulse rounded-xl bg-white/10" />}>
-                <SaveButton carId={car.id} />
-              </Suspense>
-              <CompareButton carId={car.id} variant="full" />
-            </div>
+          <Suspense fallback={<ContactBoxSkeleton />}>
+            <ContactBox carId={car.id} sellerId={car.sellerId} href={canonical} notice={contactNotice} />
+          </Suspense>
+
+          <div className="grid grid-cols-2 gap-3 [&_button]:w-full">
+            <Suspense fallback={<span className="h-11 animate-pulse rounded-xl bg-slate-200" />}>
+              <SaveButton carId={car.id} />
+            </Suspense>
+            <CompareButton carId={car.id} variant="full" />
           </div>
 
           {car.seller && (
@@ -288,7 +279,7 @@ function TitleBlock({ car }: { car: CarDetails }) {
   );
 }
 
-export default function CarPage({ params }: PageProps<"/cars/[slug]">) {
+export default function CarPage({ params, searchParams }: PageProps<"/cars/[slug]">) {
   return (
     <div className="bg-surface">
       <Container className="py-6 sm:py-8">
@@ -300,7 +291,7 @@ export default function CarPage({ params }: PageProps<"/cars/[slug]">) {
             </div>
           }
         >
-          <CarContent params={params} />
+          <CarContent params={params} searchParams={searchParams} />
         </Suspense>
       </Container>
     </div>

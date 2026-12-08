@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
 
 /** Pages that need a login. */
-const protectedPrefixes = ["/dashboard", "/admin"];
+const protectedPrefixes = ["/dashboard", "/admin", "/checkout"];
 /** Pages that make no sense once logged in. */
 const guestOnly = ["/login", "/register", "/forgot-password"];
 

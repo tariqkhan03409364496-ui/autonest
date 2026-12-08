@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon, GridIcon, HeartIcon, LogoutIcon, ShieldCheckIcon, TagIcon, UserIcon } from "@/components/ui/icons";
+import { ChatIcon, ChevronDownIcon, GridIcon, HeartIcon, LockIcon, LogoutIcon, ShieldCheckIcon, TagIcon, UserIcon } from "@/components/ui/icons";
 import { logout } from "@/lib/auth/actions";
 
 export type NavAccount =
@@ -63,8 +63,14 @@ export function AccountMenu({ account }: { account: Extract<NavAccount, { state:
           <Link href="/dashboard/listings" className={itemClasses}>
             <TagIcon width={18} height={18} className="text-muted" /> My ads
           </Link>
+          <Link href="/dashboard/messages" className={itemClasses}>
+            <ChatIcon width={18} height={18} className="text-muted" /> Messages
+          </Link>
           <Link href="/dashboard/saved" className={itemClasses}>
             <HeartIcon width={18} height={18} className="text-muted" /> Saved cars
+          </Link>
+          <Link href="/dashboard/payments" className={itemClasses}>
+            <LockIcon width={18} height={18} className="text-muted" /> Packages and payments
           </Link>
           {account.isAdmin && (
             <Link href="/admin" className={itemClasses}>
@@ -97,8 +103,14 @@ export function MobileAccountLinks({ account }: { account: Extract<NavAccount, {
       <Link href="/dashboard/listings" className={row}>
         <TagIcon width={20} height={20} /> My ads
       </Link>
+      <Link href="/dashboard/messages" className={row}>
+        <ChatIcon width={20} height={20} /> Messages
+      </Link>
       <Link href="/dashboard/saved" className={row}>
         <HeartIcon width={20} height={20} /> Saved cars
+      </Link>
+      <Link href="/dashboard/payments" className={row}>
+        <LockIcon width={20} height={20} /> Packages and payments
       </Link>
       {account.isAdmin && (
         <Link href="/admin" className={row}>
