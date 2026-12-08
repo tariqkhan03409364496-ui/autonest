@@ -35,8 +35,19 @@ function perks(p: ContactPackage) {
   ];
 }
 
-function PackageCard({ pkg, carId, highlight }: { pkg: ContactPackage; carId?: string; highlight: boolean }) {
-  const providers = (Object.keys(providerLabels) as Provider[]).filter((p) => paymentMode() === "sandbox" || liveProviderReady(p));
+/**
+ * Which payment methods this visitor may use right now.
+ * Live mode: only gateways whose merchant keys are set in Vercel.
+ * Test mode: ONLY admins (for trying the flow); everyone else sees "coming soon",
+ * so nobody can get a package without paying.
+ */
+function availableProviders(isAdmin: boolean): Provider[] {
+  const all = Object.keys(providerLabels) as Provider[];
+  if (paymentMode() === "sandbox") return isAdmin ? all : [];
+  return all.filter((p) => liveProviderReady(p));
+}
+
+function PackageCard({ pkg, carId, highlight, providers }: { pkg: ContactPackage; carId?: string; highlight: boolean; providers: Provider[] }) {
   return (
     <li
       className={`relative flex flex-col rounded-2xl bg-white p-6 ring-1 sm:p-7 ${highlight ? "ring-2 ring-accent-500" : "ring-slate-200"}`}
@@ -59,6 +70,13 @@ function PackageCard({ pkg, carId, highlight }: { pkg: ContactPackage; carId?: s
         ))}
       </ul>
 
+      {providers.length === 0 ? (
+        <div className="mt-6 flex flex-1 flex-col justify-end gap-3 border-t border-slate-100 pt-5">
+          <Button type="button" size="lg" variant="outline" disabled className="w-full">
+            Coming soon
+          </Button>
+        </div>
+      ) : (
       <form action={startCheckout} className="mt-6 flex flex-1 flex-col justify-end gap-3 border-t border-slate-100 pt-5">
         <input type="hidden" name="packageCode" value={pkg.code} />
         {carId && <input type="hidden" name="carId" value={carId} />}
@@ -80,6 +98,7 @@ function PackageCard({ pkg, carId, highlight }: { pkg: ContactPackage; carId?: s
           Buy {pkg.name} · {formatPriceExact(pkg.price)}
         </Button>
       </form>
+      )}
     </li>
   );
 }
@@ -95,14 +114,22 @@ async function PackagesContent({ searchParams }: { searchParams: PageProps<"/pac
   ]);
   const error = typeof sp.error === "string" ? errors[sp.error] : undefined;
   const needMessaging = sp.need === "messaging";
+  const isAdmin = user?.role === "admin" && !user.isBanned;
+  const providers = availableProviders(isAdmin);
 
   return (
     <div className="space-y-8">
-      {paymentMode() === "sandbox" && (
+      {paymentMode() === "sandbox" && isAdmin && (
         <div className="rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-          <p className="font-bold">TEST MODE: no real money is taken.</p>
-          <p className="mt-1">Payments on this website are in test mode while we finish setting up JazzCash, Easypaisa and card payments.</p>
+          <p className="font-bold">ADMIN ONLY: test mode, no real money.</p>
+          <p className="mt-1">Only administrators see this and can buy test packages. Visitors see &quot;Coming soon&quot;.</p>
         </div>
+      )}
+      {providers.length === 0 && (
+        <FormAlert tone="info">
+          Online payment with JazzCash, Easypaisa and cards is being switched on. You will be able to buy a package
+          here very soon. Thank you for your patience.
+        </FormAlert>
       )}
       {error && <FormAlert>{error}</FormAlert>}
 
@@ -136,7 +163,7 @@ async function PackagesContent({ searchParams }: { searchParams: PageProps<"/pac
 
       <ul className="grid gap-6 lg:grid-cols-3">
         {packages.map((p) => (
-          <PackageCard key={p.id} pkg={p} carId={carParam} highlight={p.code === "standard"} />
+          <PackageCard key={p.id} pkg={p} carId={carParam} highlight={p.code === "standard"} providers={providers} />
         ))}
       </ul>
 

@@ -33,6 +33,8 @@ export async function startCheckout(formData: FormData) {
 
   const mode = paymentMode();
   if (mode === "live" && !liveProviderReady(provider as Provider)) redirect("/packages?error=unavailable");
+  // Test mode is for administrators only: visitors can never get a package without paying.
+  if (mode === "sandbox" && user.role !== "admin") redirect("/packages?error=unavailable");
 
   // Only the server may create payments (secret key), and only for the logged-in user.
   const { data, error } = await createAdminClient()
@@ -62,6 +64,7 @@ export async function completeSandboxPayment(formData: FormData) {
 
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(back)}`);
+  if (user.role !== "admin" || user.isBanned) redirect(back);
 
   // Read through the user's own session: RLS only returns their own payments.
   const supabase = await createClient();

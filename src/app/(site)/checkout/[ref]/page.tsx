@@ -161,7 +161,7 @@ async function Checkout({ params, searchParams }: { params: PageProps<"/checkout
     );
   }
 
-  if (paymentMode() !== "sandbox") {
+  if (paymentMode() !== "sandbox" || user.role !== "admin") {
     return (
       <div className="space-y-6">
         {summary}
@@ -173,7 +173,7 @@ async function Checkout({ params, searchParams }: { params: PageProps<"/checkout
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-5 text-amber-900">
-        <p className="text-lg font-bold">TEST MODE: no real money</p>
+        <p className="text-lg font-bold">ADMIN TEST MODE: no real money</p>
         <p className="mt-1 text-sm">
           Real {providerLabels[p.provider]} payments are not switched on yet. Use the buttons below to try what happens after a
           payment succeeds or fails.
