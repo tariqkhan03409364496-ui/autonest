@@ -8,8 +8,11 @@ import { Container } from "@/components/ui/container";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCarDetails } from "@/lib/data/search";
 import { carHref, formatPriceExact } from "@/lib/format";
-import { completeSandboxPayment } from "@/lib/payments/actions";
-import { paymentMode, providerLabels, type Provider } from "@/lib/payments/config";
+import { getSiteOrigin } from "@/lib/auth/origin";
+import { checkPaymentStatus, completeSandboxPayment } from "@/lib/payments/actions";
+import { easypaisaCheckout } from "@/lib/payments/easypaisa";
+import { jazzcashCheckout } from "@/lib/payments/jazzcash";
+import { gatewayIsTest, liveProviderReady, paymentMode, providerLabels, type Provider } from "@/lib/payments/config";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -105,12 +108,64 @@ async function Checkout({ params, searchParams }: { params: PageProps<"/checkout
     );
   }
 
-  // Pending payment.
-  if (!isTest || paymentMode() !== "sandbox") {
+  // Pending REAL payment: send the customer to the gateway's own secure page.
+  if (!isTest) {
+    if (!liveProviderReady(p.provider)) {
+      return (
+        <div className="space-y-6">
+          {summary}
+          <FormAlert tone="info">Online payment with {providerLabels[p.provider]} is not available right now. Please try another method.</FormAlert>
+        </div>
+      );
+    }
+    const origin = await getSiteOrigin();
+    const description = `AutoNest ${p.package?.name ?? ""} package`;
+    const gateway =
+      p.provider === "easypaisa"
+        ? easypaisaCheckout({ orderRef: p.order_ref, amountPkr: p.amount, returnUrl: `${origin}/api/payments/easypaisa/return` })
+        : jazzcashCheckout({ orderRef: p.order_ref, amountPkr: p.amount, description, returnUrl: `${origin}/api/payments/jazzcash/return` });
+    return (
+      <div className="space-y-6">
+        {gatewayIsTest(p.provider) && (
+          <div className="rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-bold">GATEWAY TEST MODE</p>
+            <p className="mt-1">This uses {providerLabels[p.provider]}&apos;s official test system. No real money is taken.</p>
+          </div>
+        )}
+        {sp.checked && (
+          <FormAlert tone="info">
+            We have not received a confirmation from {providerLabels[p.provider]} yet. If money was taken, wait a minute and
+            press &quot;I have paid, check again&quot;.
+          </FormAlert>
+        )}
+        {summary}
+        <form method="post" action={gateway.url}>
+          {Object.entries(gateway.fields).map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
+          <Button type="submit" size="lg" className="w-full">
+            Pay {formatPriceExact(p.amount)} with {providerLabels[p.provider]}
+          </Button>
+        </form>
+        <p className="text-center text-xs text-muted">
+          You will pay on {p.provider === "easypaisa" ? "Easypaisa" : "JazzCash"}&apos;s own secure page. AutoNest never sees your PIN or card number.
+        </p>
+        <form action={checkPaymentStatus}>
+          <input type="hidden" name="orderRef" value={p.order_ref} />
+          {carId && <input type="hidden" name="carId" value={carId} />}
+          <Button type="submit" variant="outline" className="w-full">
+            I have paid, check again
+          </Button>
+        </form>
+      </div>
+    );
+  }
+
+  if (paymentMode() !== "sandbox") {
     return (
       <div className="space-y-6">
         {summary}
-        <FormAlert tone="info">Online payment with {providerLabels[p.provider]} is being set up and will open soon.</FormAlert>
+        <FormAlert tone="info">This was a test order. Test payments are switched off now. Please choose a package again.</FormAlert>
       </div>
     );
   }

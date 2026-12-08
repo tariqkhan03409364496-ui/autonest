@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { liveProviderReady, paymentMode, type Provider } from "./config";
+import { verifyLivePayment } from "./verify";
 
 const checkoutSchema = z.object({
   packageCode: z.string().regex(/^[a-z0-9-]{2,30}$/),
@@ -90,4 +91,18 @@ export async function completeSandboxPayment(formData: FormData) {
     if (error) console.error("sandbox fail failed:", error.message);
   }
   redirect(back);
+}
+
+/** "I have paid": asks the gateway again. Only the owner of the payment may ask. */
+export async function checkPaymentStatus(formData: FormData) {
+  const ref = refSchema.safeParse(formData.get("orderRef"));
+  const carId = z.uuid().safeParse(formData.get("carId"));
+  if (!ref.success) redirect("/packages");
+  const back = `/checkout/${ref.data}${carId.success ? `?car=${carId.data}` : ""}`;
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(back)}`);
+  const supabase = await createClient();
+  const { data: payment } = await supabase.from("payments").select("user_id, mode").eq("order_ref", ref.data).maybeSingle();
+  if (payment?.user_id === user.id && payment.mode === "live") await verifyLivePayment(ref.data);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}checked=1`);
 }

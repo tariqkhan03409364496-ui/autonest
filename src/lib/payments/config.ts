@@ -1,4 +1,6 @@
 import "server-only";
+import { easypaisaConfig } from "./easypaisa";
+import { jazzcashConfig } from "./jazzcash";
 
 export type PaymentMode = "sandbox" | "live";
 export type Provider = "jazzcash" | "easypaisa" | "card";
@@ -11,10 +13,17 @@ export function paymentMode(): PaymentMode {
   return process.env.PAYMENTS_MODE === "live" ? "live" : "sandbox";
 }
 
-/** Live payments need real merchant keys. They are added in Stage 9. */
+/**
+ * A provider can take payments only when all its keys are set in Vercel.
+ * Cards are paid on JazzCash's hosted page.
+ */
 export function liveProviderReady(provider: Provider): boolean {
-  void provider;
-  return false;
+  return provider === "easypaisa" ? easypaisaConfig().ready : jazzcashConfig().ready;
+}
+
+/** True when the provider points at its official TEST gateway (no real money). */
+export function gatewayIsTest(provider: Provider): boolean {
+  return provider === "easypaisa" ? easypaisaConfig().gatewayTest : jazzcashConfig().gatewayTest;
 }
 
 export const providerLabels: Record<Provider, string> = {

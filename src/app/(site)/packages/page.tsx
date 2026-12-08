@@ -12,7 +12,7 @@ import { getPackages, type ContactPackage } from "@/lib/data/packages";
 import { getCarDetails } from "@/lib/data/search";
 import { carHref, formatPriceExact } from "@/lib/format";
 import { startCheckout } from "@/lib/payments/actions";
-import { paymentMode, providerLabels, type Provider } from "@/lib/payments/config";
+import { liveProviderReady, paymentMode, providerLabels, type Provider } from "@/lib/payments/config";
 
 export const metadata: Metadata = {
   title: "Contact packages",
@@ -35,7 +35,7 @@ function perks(p: ContactPackage) {
 }
 
 function PackageCard({ pkg, carId, highlight }: { pkg: ContactPackage; carId?: string; highlight: boolean }) {
-  const providers = Object.keys(providerLabels) as Provider[];
+  const providers = (Object.keys(providerLabels) as Provider[]).filter((p) => paymentMode() === "sandbox" || liveProviderReady(p));
   return (
     <li
       className={`relative flex flex-col rounded-2xl bg-white p-6 ring-1 sm:p-7 ${highlight ? "ring-2 ring-accent-500" : "ring-slate-200"}`}
