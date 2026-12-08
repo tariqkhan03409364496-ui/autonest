@@ -225,3 +225,32 @@ export async function toggleCatalogItem(formData: FormData) {
   const brand = String(formData.get("brand") ?? "");
   redirect(`/admin/catalog?${/^\d+$/.test(brand) ? `brand=${brand}&` : ""}${error ? "error=1" : "done=saved"}`);
 }
+
+// ----------------------------------------------------------------------------
+// Contact package prices
+// ----------------------------------------------------------------------------
+
+const packageSchema = z.object({
+  id: z.coerce.number().int().positive(),
+  price: z.coerce.number().int().min(10).max(1_000_000),
+  active: z.enum(["true", "false"]),
+});
+
+/** Changes a package price. New orders use it at once; paid orders keep their price. */
+export async function updatePackage(formData: FormData) {
+  await requireAdmin();
+  const parsed = packageSchema.safeParse({
+    id: formData.get("id"),
+    price: formData.get("price"),
+    active: formData.get("active") ?? "true",
+  });
+  if (!parsed.success) redirect("/admin/packages?error=price");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("communication_packages")
+    .update({ price: parsed.data.price, is_active: parsed.data.active === "true" })
+    .eq("id", parsed.data.id);
+  if (error) console.error("update package failed:", error.message);
+  updateTag("catalog");
+  redirect(error ? "/admin/packages?error=1" : "/admin/packages?done=1");
+}
