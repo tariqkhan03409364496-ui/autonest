@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { FormAlert } from "@/components/forms/field";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
@@ -207,6 +208,7 @@ export default function ReviewAdsPage({ searchParams }: PageProps<"/admin/ads">)
       <PageHeader title="Review ads" breadcrumb={[{ label: "Admin", href: "/admin" }, { label: "Review ads" }]} />
       <div className="bg-surface">
         <Container className="py-10 sm:py-12">
+          <AdminNav active="/admin/ads" />
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-white ring-1 ring-slate-200" aria-hidden />}>
             <Queue searchParams={searchParams} />
           </Suspense>

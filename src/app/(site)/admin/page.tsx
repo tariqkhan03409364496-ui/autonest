@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { PageHeader } from "@/components/layout/page-header";
 import { Container } from "@/components/ui/container";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -14,9 +15,10 @@ type CountQuery = { label: string; table: string; filter?: [string, string]; not
 const counters: CountQuery[] = [
   { label: "Ads waiting for review", table: "cars", filter: ["status", "pending_review"], note: "Open the review queue →", href: "/admin/ads" },
   { label: "Live ads", table: "cars", filter: ["status", "approved"], note: "Visible on the website" },
-  { label: "Registered users", table: "profiles", note: "Buyers, sellers and admins" },
-  { label: "New support messages", table: "support_messages", filter: ["status", "new"], note: "From the Contact page" },
-  { label: "Open fraud reports", table: "reports", filter: ["status", "open"], note: "Reported by users" },
+  { label: "Registered users", table: "profiles", note: "Manage users →", href: "/admin/users" },
+  { label: "New support messages", table: "support_messages", filter: ["status", "new"], note: "Open the inbox →", href: "/admin/support" },
+  { label: "Suspended accounts", table: "profiles", filter: ["is_banned", "true"], note: "See suspended users →", href: "/admin/users?filter=banned" },
+  { label: "Paid payments (incl. test)", table: "payments", filter: ["status", "paid"], note: "Payments overview →", href: "/admin/payments" },
 ];
 
 async function AdminContent() {
@@ -53,9 +55,6 @@ async function AdminContent() {
           </div>
         ))}
       </div>
-      <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-muted">
-        Tools to manage users, verify payments and answer support messages are added in Stage 10.
-      </p>
     </div>
   );
 }
@@ -66,6 +65,7 @@ export default function AdminPage() {
       <PageHeader title="Admin panel" breadcrumb={[{ label: "Admin" }]} />
       <div className="bg-surface">
         <Container className="py-10 sm:py-12">
+          <AdminNav active="/admin" />
           <Suspense
             fallback={
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
