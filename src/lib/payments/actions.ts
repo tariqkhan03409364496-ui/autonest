@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { allow } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { liveProviderReady, paymentMode, type Provider } from "./config";
 
@@ -27,6 +28,7 @@ export async function startCheckout(formData: FormData) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/packages${carId ? `?car=${carId}` : ""}`)}`);
   if (user.isBanned) redirect("/packages?error=account");
+  if (!(await allow("checkout", 10, 600, { id: user.id }))) redirect("/packages?error=busy");
 
   const mode = paymentMode();
   if (mode === "live" && !liveProviderReady(provider as Provider)) redirect("/packages?error=unavailable");

@@ -1,5 +1,6 @@
 "use server";
 
+import { allow } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { contactSchema, type ContactFormState } from "./schema";
 
@@ -29,6 +30,11 @@ export async function sendSupportMessage(
       fieldErrors[key] ??= issue.message;
     }
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors };
+  }
+
+  // 5 messages per network per hour.
+  if (!(await allow("contact", 5, 3600))) {
+    return { status: "error", message: "You have sent several messages already. Please wait an hour or email us instead." };
   }
 
   const supabase = await createClient();

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { allow } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteOrigin } from "./origin";
 import { safeNext } from "./redirect";
@@ -29,6 +30,15 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   });
   if (!parsed.success) {
     return { status: "error", message: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(parsed.error), values };
+  }
+  // 5 new accounts per network per hour.
+  if (!(await allow("register", 5, 3600))) return { status: "error", message: tooMany, values };
+  // 10 tries per account and 30 per network every 15 minutes (password guessing).
+  if (
+    !(await allow("login", 10, 900, { ip: true, id: parsed.data.email })) ||
+    !(await allow("login-ip", 30, 900))
+  ) {
+    return { status: "error", message: tooMany, values };
   }
 
   const supabase = await createClient();
@@ -75,6 +85,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
 export async function resendConfirmation(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = forgotSchema.safeParse({ email: formData.get("email") ?? "" });
   if (!parsed.success) return { status: "error", message: "Please enter a valid email address." };
+  if (!(await allow("resend", 5, 3600))) return { status: "error", message: tooMany };
 
   const supabase = await createClient();
   const origin = await getSiteOrigin();
@@ -171,6 +182,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!parsed.success) {
     return { status: "error", fieldErrors: fieldErrorsOf(parsed.error), values: { email: text(formData, "email") } };
   }
+  if (!(await allow("reset", 5, 3600))) return { status: "error", message: tooMany };
 
   const supabase = await createClient();
   const origin = await getSiteOrigin();

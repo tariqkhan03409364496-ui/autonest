@@ -24,6 +24,7 @@ const errors: Record<string, string> = {
   failed: "We could not start your payment. Please try again in a few minutes.",
   unavailable: "Online payment is not available right now. Please try again later.",
   account: "This account cannot buy packages. Please contact support.",
+  busy: "Too many payment attempts. Please wait 10 minutes and try again.",
 };
 
 function perks(p: ContactPackage) {

@@ -14,7 +14,15 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  applicationName: "AutoNest",
+  openGraph: { type: "website", siteName: "AutoNest", locale: "en_PK" },
+  twitter: { card: "summary_large_image" },
+  // Preview copies of the site must never appear in Google.
+  robots: process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" ? { index: false, follow: false } : undefined,
   title: {
     default: "AutoNest | Buy and Sell Cars in Pakistan",
     template: "%s | AutoNest",
